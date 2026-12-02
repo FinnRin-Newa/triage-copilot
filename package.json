@@ -1,0 +1,1 @@
+{"dependencies":{"@forge/api":"^8.4.0"},"description":"Triage Copilot — a Rovo agent for Jira that triages issues from Teamwork Graph context (Codegeist 2026)","engines":{"node":">=22"},"main":"src/index.js","name":"triage-copilot","private":true,"scripts":{"test":"node --test"},"type":"module","version":"0.1.0"}

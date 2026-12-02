@@ -1,0 +1,122 @@
+modules:
+  rovo:agent:
+    - key: triage-copilot
+      name: Triage Copilot
+      description: Triages a Jira issue from Teamwork Graph context — related docs, past similar issues and linked pull requests — then posts a triage comment with a likely root-cause area, a suggested priority with reasons, and a suggested assignee.
+      prompt: resource:triage-prompt;prompt.md
+      conversationStarters:
+        - Triage this issue
+        - Find issues similar to this one
+        - Who has worked on this issue before?
+      actions:
+        - triage-issue
+        - find-similar-issues
+        - issue-context
+  rovo:mcp:
+    - key: triage-copilot-tools
+      name: Triage Copilot Tools
+      tools:
+        - triage-issue
+        - find-similar-issues
+        - issue-context
+  action:
+    - key: triage-issue
+      name: Triage a Jira issue
+      function: triageIssue
+      actionVerb: CREATE
+      description: |
+        Triages one Jira issue and posts the triage as a comment on it. Reads the issue, finds
+        past similar issues, related Confluence pages, recent commenters and linked Bitbucket
+        pull requests through Teamwork Graph, then returns a likely root-cause area, a suggested
+        priority with reasons, a suggested assignee from past fixers, and links to the related
+        docs. Use it for "triage this issue", "triage ORB-12", or when the user opens the agent
+        on an issue and asks for triage.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: The Jira issue key, for example ORB-12. Leave empty to use the issue open on screen.
+    - key: find-similar-issues
+      name: Find similar past issues
+      function: findSimilarIssues
+      actionVerb: GET
+      description: |
+        Finds past Jira issues similar to a given issue (or to free text), ranked by keyword
+        overlap, with each similar issue's status, assignee and fixer. Use it for "find issues
+        like this one", "has this happened before", or "who fixed something like this".
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: The Jira issue key to find similar issues for. Leave empty to use the issue open on screen.
+        text:
+          title: Free text
+          type: string
+          required: false
+          description: Free text describing the problem, used instead of an issue key.
+    - key: issue-context
+      name: People and links around an issue
+      function: issueContext
+      actionVerb: GET
+      description: |
+        For one Jira issue, lists who is assigned, who reported it, who commented recently,
+        and the linked pull requests and goals from Teamwork Graph. Use it for "who has worked
+        on this issue", "who should I ask about X", or "what is linked to this issue".
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: The Jira issue key, for example ORB-12. Leave empty to use the issue open on screen.
+  trigger:
+    - key: auto-triage-on-create
+      function: autoTriage
+      events:
+        - avi:jira:created:issue
+function:
+  - key: triageIssue
+    handler: index.triageIssue
+  - key: findSimilarIssues
+    handler: index.findSimilarIssues
+  - key: issueContext
+    handler: index.issueContext
+  - key: autoTriage
+    handler: index.autoTriage
+resources:
+  - key: triage-prompt
+    path: prompts
+permissions:
+  scopes:
+    # Plain Jira / Confluence REST used by the actions and the auto-triage trigger.
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - read:confluence-content.all
+    # Teamwork Graph, one scope per object type the queries touch (broad
+    # read:graph:jira / read:graph:confluence are retired — do not use them).
+    - read:graph:issue:jira
+    - read:graph:issue-comment:jira
+    - read:graph:issue-status:jira
+    - read:graph:priority:jira
+    - read:graph:issue-remote-link:jira
+    - read:graph:project:jira
+    - read:graph:goal:atlassian
+    - read:graph:user:atlassian
+    - read:graph:team:atlassian
+    - read:graph:page:confluence
+    - read:graph:pull-request:external
+app:
+  runtime:
+    name: nodejs24.x
+  # TODO: filled in by `forge create` / `forge register` after `forge login`.
+  # Until then this placeholder keeps `forge lint` honest about the manifest shape.
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  rovo:
+    tag: triage
+    description: Triage Jira issues from Teamwork Graph context and post triage comments
+    keywords:
+      - triage
+      - jira
+      - teamwork-graph
