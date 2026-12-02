@@ -36,7 +36,7 @@ the same actions exposed as an MCP server.
 ```bash
 npm install
 npm test            # unit tests for the triage logic (no login needed)
-forge lint          # manifest + handler check (no login needed)
+forge lint          # manifest + handler check (needs forge login first)
 forge deploy -e development
 forge install -e development --site <site>.atlassian.net --product jira
 forge logs -e development
